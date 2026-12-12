@@ -1,0 +1,24 @@
+# AWS Amplify Hosting のビルド設定（deploy-aws スキル）
+# フロントエンドのみ（作った問題はサーバーに保存しないので、バックエンドは持たない）。
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - nvm install $(cat .nvmrc)
+        - nvm use $(cat .nvmrc)
+        - npm ci
+    build:
+      commands:
+        - npm run lint
+        - npm run typecheck
+        - npm test
+        - npm run build
+  artifacts:
+    baseDirectory: .next
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - .next/cache/**/*
+      - node_modules/**/*

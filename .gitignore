@@ -1,0 +1,69 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# 依存関係
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# Next.js・ビルド
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# テスト（Vitest・Playwright）
+/coverage
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/.playwright-mcp/
+
+# 環境変数・認証情報（見本の .env.example だけはコミットする）
+.env*
+!/.env.example
+/.aws/
+*.pem
+
+# ホスティング
+.vercel
+amplify_outputs*
+.amplify/
+
+# ログ・OS・作業用の一時ファイル
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.DS_Store
+*:Zone.Identifier
+*.tmp.mjs
+
+# AI エージェント（Claude Code・Codex）の設定・指示・ローカルの状態
+/.claude/
+/CLAUDE.md
+/CLAUDE.local.md
+/.mcp.json
+/.codex/
+/AGENTS.md
+/AGENTS.override.md
+
+# 参考資料（論文のPDFなど。著作権があるので公開しない）
+/tmp/
+
+# 個人用の資料・メモ
+/docs/
+
+# サイトの画像は S3 + CloudFront から配信する（リポジトリに入れない。src/lib/images.ts）
+# 元の画像は assets/s3-images/images/、ロゴの元の図は assets/source/
+/assets/
+/src/assets/
+/src/app/*.png
+/src/app/*.ico
+/public/*.png

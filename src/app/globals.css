@@ -1,0 +1,248 @@
+@import "tailwindcss";
+
+/*
+ * 色はすべてここで定義する（ダークモードでも読めること）。
+ * ハイライトは色だけに頼らず、描画側で線の太さ・破線も併用する。
+ */
+:root {
+  /* 方眼ノート：白い紙に薄い水色の方眼、ブルーブラックのインク。
+     ハイライトは赤青鉛筆（変換元＝赤、新しく作られた要素＝青） */
+  --bg: #fafbfc;
+  --grid: #e8eef4;
+  --surface: #ffffff;
+  --surface-2: #eef2f6;
+  --ink: #1b2638;
+  --muted: #55617a;
+  --line: #d3dbe4;
+  --line-strong: #9aa7b8;
+  --accent: #23406e;
+  --accent-ink: #ffffff;
+  --accent-soft: #e3e9f3;
+  --hl-src: #cf2f3a;
+  --hl-src-soft: #fbe1e2;
+  --hl-new: #1c6fd0;
+  --hl-new-soft: #dcebfb;
+  --sol: #0f7a52;
+  --sol-soft: #d6f0e4;
+  --bad: #8f1d1d;
+  --node: #ffffff;
+  --edge: #7d889a;
+  --edge-faint: #d5dce5;
+  --c1: #d94f70;
+  --c2: #2f8fd6;
+  --c3: #e2a82c;
+  --c4: #6cae3e;
+  --c5: #9a6fd1;
+  --c6: #2fb5a8;
+  --c7: #e07b39;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* 黒板：深い緑の板にチョークの色 */
+    --bg: #18231f;
+    --grid: #1f2c27;
+    --surface: #1d2925;
+    --surface-2: #26342f;
+    --ink: #eef2ec;
+    --muted: #a9b8b0;
+    --line: #34443e;
+    --line-strong: #56685f;
+    --accent: #f1d76a;
+    --accent-ink: #1a2420;
+    --accent-soft: #3b3a22;
+    --hl-src: #ff8f96;
+    --hl-src-soft: #4a2a2e;
+    --hl-new: #86c3ff;
+    --hl-new-soft: #1d3a55;
+    --sol: #8be3b0;
+    --sol-soft: #1f4636;
+    --bad: #ffa29a;
+    --node: #26342f;
+    --edge: #93a59c;
+    --edge-faint: #34443e;
+    --c1: #ff7d9a;
+    --c2: #5cb6ff;
+    --c3: #ffd166;
+    --c4: #9fe07a;
+    --c5: #c39bff;
+    --c6: #6fe0d4;
+    --c7: #ffa36b;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-hl-src: var(--hl-src);
+  --color-hl-src-soft: var(--hl-src-soft);
+  --color-hl-new: var(--hl-new);
+  --color-hl-new-soft: var(--hl-new-soft);
+  --color-sol: var(--sol);
+  --color-sol-soft: var(--sol-soft);
+  --color-bad: var(--bad);
+  --font-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --font-display: var(--font-mincho), "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace;
+}
+
+html {
+  background-color: var(--bg);
+  /* 5mm 方眼。紙面の上に置く図や枠は surface で塗るので、方眼は余白にだけ見える */
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 20px 20px;
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  line-height: 1.7;
+  font-feature-settings: "palt" 1;
+}
+
+/*
+ * 改行：日本語は文節の切れ目で折り返す（auto-phrase。対応していないブラウザでは今までどおり文字単位）。
+ * 段落は最後の行が1〜2文字だけにならないように、見出しは行の長さがそろうように折り返す
+ */
+:lang(ja) {
+  word-break: auto-phrase;
+  line-break: strict;
+}
+p,
+li,
+dd,
+figcaption {
+  text-wrap: pretty;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* 見出しは教科書の定理のように明朝で */
+@layer base {
+  h1,
+  h2 {
+    font-family: var(--font-mincho), "Hiragino Mincho ProN", "Yu Mincho", serif;
+    letter-spacing: 0.02em;
+  }
+}
+@utility font-display {
+  font-family: var(--font-mincho), "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 図のアニメーション：transform と opacity だけを動かす */
+.fig-new {
+  animation: fig-appear 420ms ease-out both;
+}
+@keyframes fig-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.fig-dash {
+  stroke-dasharray: 6 4;
+  animation: fig-dash 900ms linear both;
+}
+@keyframes fig-dash {
+  from {
+    stroke-dashoffset: 40;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* 解説ページの本文 */
+.prose-np h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-top: 2.25rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--line);
+}
+.prose-np p {
+  margin: 0.8rem 0;
+}
+.prose-np ul {
+  list-style: disc;
+  padding-left: 1.4rem;
+  margin: 0.8rem 0;
+}
+.prose-np li {
+  margin: 0.3rem 0;
+}
+.prose-np a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* トップページの帰着の地図：矢印（帰着）が主役。カーソルやフォーカスが当たった矢印を太くし、ほかを薄くする */
+.rm-line {
+  transition: opacity 0.15s, stroke-width 0.15s;
+}
+.rm-map[data-hovering] .rm-edge .rm-line {
+  opacity: 0.25;
+}
+.rm-map[data-hovering] .rm-badge {
+  opacity: 0.45;
+}
+.rm-map .rm-edge[data-edge] {
+  cursor: pointer;
+}
+/* 地図のポンチ絵のカード：ふわっと出す（transform と opacity だけを動かす） */
+.rm-card {
+  opacity: 0;
+  transform: translateY(6px) scale(0.97);
+  transition: opacity 0.18s ease-out, transform 0.22s ease-out;
+}
+.rm-card:not([data-above]) {
+  transform: translateY(-6px) scale(0.97);
+}
+.rm-card[data-show] {
+  opacity: 1;
+  transform: none;
+}
+.rm-badge:focus {
+  outline: none;
+}
+.rm-badge:focus-visible .rm-dot {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.rm-node:hover .rm-box,
+.rm-node:focus-visible .rm-box {
+  stroke: var(--ink);
+}
