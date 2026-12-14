@@ -18,11 +18,14 @@ interface View {
 const DIGIT_PX = 11;
 const LINE_PX = 6;
 const PAD = 12;
+/** 上は拡大のボタン、下は操作の案内と重ならないように空ける */
+const PAD_TOP = 40;
+const PAD_BOTTOM = 28;
 
 /** 範囲 [r0, r1) × [c0, c1) を、大きさ w × h の画面にちょうど収める */
-function fitTo(w: number, h: number, r0: number, r1: number, c0: number, c1: number, maxS = 28): View {
-  const s = Math.min((w - 2 * PAD) / (c1 - c0), (h - 2 * PAD) / (r1 - r0), maxS);
-  return { s, ox: w / 2 - ((c0 + c1) / 2) * s, oy: h / 2 - ((r0 + r1) / 2) * s };
+function fitTo(w: number, h: number, r0: number, r1: number, c0: number, c1: number, maxS = 48): View {
+  const s = Math.min((w - 2 * PAD) / (c1 - c0), (h - PAD_TOP - PAD_BOTTOM) / (r1 - r0), maxS);
+  return { s, ox: w / 2 - ((c0 + c1) / 2) * s, oy: PAD_TOP + (h - PAD_TOP - PAD_BOTTOM) / 2 - ((r0 + r1) / 2) * s };
 }
 
 const css = (el: Element, name: string) => getComputedStyle(el).getPropertyValue(name).trim() || '#888';

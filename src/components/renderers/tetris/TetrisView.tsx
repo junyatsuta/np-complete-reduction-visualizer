@@ -82,7 +82,9 @@ export function TetrisView({ instance, layout, view, cert, title }: RendererProp
     return () => ro.disconnect();
   }, []);
 
-  const s = Math.max(3, Math.min(16, Math.floor((Math.min(width, 420) - 4) / cols)));
+  // 行の少ない小さな盤面（問題の説明の例など）は大きく描く。帰着で作る縦長の盤面は 16px まで
+  const maxCell = rows <= 12 ? 34 : 16;
+  const s = Math.max(3, Math.min(maxCell, Math.floor((Math.min(width, 420) - 4) / cols)));
 
   // 最初は盤面の下端を見せる
   useEffect(() => {

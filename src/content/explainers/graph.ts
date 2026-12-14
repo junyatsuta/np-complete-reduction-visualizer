@@ -8,68 +8,79 @@ const at = (ps: Record<string, P>, labels?: Record<string, string>): LayoutHint 
   ...(labels ? { labels } : {}),
 });
 
-/** 家の形（屋根の三角形＋四角）。どの例でも同じ形を使って見比べやすくする */
-const HOUSE_V = ['v1', 'v2', 'v3', 'v4', 'v5'];
-const HOUSE_E: [string, string][] = [
+/**
+ * 共通の例のグラフ（8頂点・13辺）。上に3つ、真ん中に2つ、下に3つの頂点を並べ、三角形が6つある形。
+ * どの例でも同じ形を使って見比べやすくする。座標は図の枠いっぱいに描かれる大きさにしてある
+ */
+const G8_V = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8'];
+const G8_E: [string, string][] = [
   ['v1', 'v2'],
-  ['v1', 'v3'],
   ['v2', 'v3'],
+  ['v1', 'v4'],
   ['v2', 'v4'],
+  ['v2', 'v5'],
   ['v3', 'v5'],
   ['v4', 'v5'],
+  ['v4', 'v6'],
+  ['v4', 'v7'],
+  ['v5', 'v7'],
+  ['v5', 'v8'],
+  ['v6', 'v7'],
+  ['v7', 'v8'],
 ];
-const HOUSE_POS = at({ v1: [0, 0], v2: [-1, 1], v3: [1, 1], v4: [-1, 2.6], v5: [1, 2.6] });
-const house = (extra: Record<string, unknown> = {}) => ({ vertices: HOUSE_V, edges: HOUSE_E, ...extra });
+const G8_XY: Record<string, P> = { v1: [0, 0], v2: [3, 0], v3: [6, 0], v4: [1.5, 2], v5: [4.5, 2], v6: [0, 4], v7: [3, 4], v8: [6, 4] };
+const G8_POS = at(G8_XY);
+const g8 = (extra: Record<string, unknown> = {}) => ({ vertices: G8_V, edges: G8_E, ...extra });
 
 /** 4頂点の正方形 */
-const SQ_POS = at({ v1: [0, 0], v2: [2, 0], v3: [2, 2], v4: [0, 2] });
+const SQ_POS = at({ v1: [0, 0], v2: [4, 0], v3: [4, 4], v4: [0, 4] });
 
 export const GRAPH_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
   'independent-set': {
-    instance: house({ k: 2 }),
-    layout: HOUSE_POS,
+    instance: g8({ k: 4 }),
+    layout: G8_POS,
     frames: [
       {
         text: L(
-          '頂点を k 個（ここでは 2 個）選びます。条件は、選んだ頂点どうしが辺でつながっていないことです。',
-          'Pick k vertices (here 2). The rule: no two chosen vertices may be joined by an edge.',
+          '頂点を k 個（ここでは 4 個）選びます。条件は、選んだ頂点どうしが辺でつながっていないことです。',
+          'Pick k vertices (here 4). The rule: no two chosen vertices may be joined by an edge.',
         ),
       },
       {
         text: L(
-          'v1（屋根のてっぺん）と v4 なら、間に辺がありません。大きさ k の独立集合が見つかったので、答えは「はい」です。',
-          'v1 (the roof top) and v4 have no edge between them. An independent set of size k exists, so the answer is “yes”.',
+          '四隅の v1, v3, v6, v8 は、どの2つの間にも辺がありません。大きさ k の独立集合が見つかったので、答えは「はい」です。',
+          'The four corners v1, v3, v6, v8 have no edge between any two of them. An independent set of size k exists, so the answer is “yes”.',
         ),
-        cert: ['v1', 'v4'],
+        cert: ['v1', 'v3', 'v6', 'v8'],
         verdict: 'yes',
       },
     ],
   },
 
   'vertex-cover': {
-    instance: house({ k: 3 }),
-    layout: HOUSE_POS,
+    instance: g8({ k: 4 }),
+    layout: G8_POS,
     frames: [
       {
         text: L(
-          '頂点を k 個以下（ここでは 3 個）選んで、どの辺も、少なくとも一方の端が選んだ頂点になるようにします。',
-          'Pick at most k vertices (here 3) so that every edge has at least one end among them.',
+          '頂点を k 個以下（ここでは 4 個）選んで、どの辺も、少なくとも一方の端が選んだ頂点になるようにします。',
+          'Pick at most k vertices (here 4) so that every edge has at least one end among them.',
         ),
       },
       {
         text: L(
-          'v2, v3, v5 を選べば、6本の辺すべてに印の付いた端があります。選ばなかった v1, v4 は独立集合になっています。',
-          'Choosing v2, v3, v5 touches all six edges. Notice that the unchosen v1, v4 form an independent set.',
+          'v2, v4, v5, v7 を選べば、13本の辺すべてに印の付いた端があります。選ばなかった四隅の v1, v3, v6, v8 は独立集合になっています。',
+          'Choosing v2, v4, v5, v7 touches all 13 edges. Notice that the unchosen corners v1, v3, v6, v8 form an independent set.',
         ),
-        cert: ['v2', 'v3', 'v5'],
+        cert: ['v2', 'v4', 'v5', 'v7'],
         verdict: 'yes',
       },
     ],
   },
 
   clique: {
-    instance: house({ k: 3 }),
-    layout: HOUSE_POS,
+    instance: g8({ k: 3 }),
+    layout: G8_POS,
     frames: [
       {
         text: L(
@@ -78,16 +89,19 @@ export const GRAPH_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
         ),
       },
       {
-        text: L('屋根の三角形 v1, v2, v3 は、3組すべてが辺で結ばれたクリークです。', 'The roof triangle v1, v2, v3 is a clique: all three pairs are joined.'),
-        cert: ['v1', 'v2', 'v3'],
+        text: L(
+          '三角形 v4, v5, v7 は、3組すべてが辺で結ばれたクリークです。このグラフには三角形が6つありますが、4頂点のクリークはありません。',
+          'The triangle v4, v5, v7 is a clique: all three pairs are joined. This graph has six triangles but no clique of four vertices.',
+        ),
+        cert: ['v4', 'v5', 'v7'],
         verdict: 'yes',
       },
     ],
   },
 
   '3-coloring': {
-    instance: house(),
-    layout: HOUSE_POS,
+    instance: g8(),
+    layout: G8_POS,
     frames: [
       {
         text: L(
@@ -96,16 +110,19 @@ export const GRAPH_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
         ),
       },
       {
-        text: L('このように3色で塗れば、どの辺も両端が違う色になります。', 'Colored like this with three colors, the two ends of every edge differ.'),
-        cert: { v1: 0, v2: 1, v3: 2, v4: 0, v5: 1 },
+        text: L(
+          'このように3色で塗れば、13本のどの辺も両端が違う色になります。三角形の3頂点は、必ず3色すべてを使います。',
+          'Colored like this, the two ends of all 13 edges differ. Every triangle uses all three colors.',
+        ),
+        cert: { v1: 2, v2: 0, v3: 1, v4: 1, v5: 2, v6: 2, v7: 0, v8: 1 },
         verdict: 'yes',
       },
     ],
   },
 
   'planar-3-coloring': {
-    instance: house({ positions: { v1: { x: 0, y: 0 }, v2: { x: -1, y: 1 }, v3: { x: 1, y: 1 }, v4: { x: -1, y: 2.6 }, v5: { x: 1, y: 2.6 } } }),
-    layout: HOUSE_POS,
+    instance: g8({ positions: Object.fromEntries(Object.entries(G8_XY).map(([k, [x, y]]) => [k, { x, y }])) }),
+    layout: G8_POS,
     frames: [
       {
         text: L(
@@ -118,7 +135,7 @@ export const GRAPH_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
           '平面に描けるグラフは4色あれば必ず塗れます（四色定理）。3色で塗れるかどうかは、平面でも NP 完全です。',
           'Every planar graph can be colored with four colors (the four color theorem), but deciding whether three suffice is still NP-complete.',
         ),
-        cert: { v1: 0, v2: 1, v3: 2, v4: 0, v5: 1 },
+        cert: { v1: 2, v2: 0, v3: 1, v4: 1, v5: 2, v6: 2, v7: 0, v8: 1 },
         verdict: 'yes',
       },
     ],
@@ -136,6 +153,7 @@ export const GRAPH_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
       ],
       k: 3,
     },
+    layout: at({ v1: [3, 0], v2: [5.9, 2.1], v3: [4.8, 4.6], v4: [1.2, 4.6], v5: [0.1, 2.1] }),
     frames: [
       {
         text: L(
@@ -155,26 +173,29 @@ export const GRAPH_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
   },
 
   'clique-cover': {
-    instance: house({ k: 2 }),
-    layout: HOUSE_POS,
+    instance: g8({ k: 4 }),
+    layout: G8_POS,
     frames: [
       {
         text: L(
-          '頂点を k 組以下（ここでは 2 組）に分けて、どの組もクリーク（組の中のどの2頂点も辺で結ばれている）になるようにします。',
-          'Split the vertices into at most k groups (here 2) so that each group is a clique: every two vertices in a group are joined.',
+          '頂点を k 組以下（ここでは 4 組）に分けて、どの組もクリーク（組の中のどの2頂点も辺で結ばれている）になるようにします。',
+          'Split the vertices into at most k groups (here 4) so that each group is a clique: every two vertices in a group are joined.',
         ),
       },
       {
-        text: L('屋根の三角形 {v1, v2, v3} と、床の辺 {v4, v5} に分ければ、2組ともクリークです。', 'The roof triangle {v1, v2, v3} and the floor edge {v4, v5} are both cliques.'),
-        cert: { v1: 0, v2: 0, v3: 0, v4: 1, v5: 1 },
+        text: L(
+          '三角形 {v1, v2, v4} と {v5, v7, v8}、残りの {v3} と {v6} に分ければ、4組ともクリークです（1頂点だけの組もクリークです）。3組には分けられません。',
+          'The triangles {v1, v2, v4} and {v5, v7, v8} plus the single vertices {v3} and {v6} are four cliques (a single vertex counts as a clique). Three groups are not enough.',
+        ),
+        cert: { v1: 0, v2: 0, v4: 0, v5: 1, v7: 1, v8: 1, v3: 2, v6: 3 },
         verdict: 'yes',
       },
     ],
   },
 
   'hamiltonian-cycle': {
-    instance: house(),
-    layout: HOUSE_POS,
+    instance: g8(),
+    layout: G8_POS,
     frames: [
       {
         text: L(
@@ -183,25 +204,19 @@ export const GRAPH_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
         ),
       },
       {
-        text: L('v1 → v2 → v4 → v5 → v3 → v1 なら、全部の頂点を1回ずつ通って戻ってこられます。', 'v1 → v2 → v4 → v5 → v3 → v1 visits every vertex once and comes back.'),
-        cert: ['v1', 'v2', 'v4', 'v5', 'v3'],
+        text: L(
+          'v1 → v2 → v3 → v5 → v8 → v7 → v6 → v4 → v1 なら、8つの頂点を1回ずつ通って戻ってこられます。',
+          'v1 → v2 → v3 → v5 → v8 → v7 → v6 → v4 → v1 visits all eight vertices once and comes back.',
+        ),
+        cert: ['v1', 'v2', 'v3', 'v5', 'v8', 'v7', 'v6', 'v4'],
         verdict: 'yes',
       },
     ],
   },
 
   'hamiltonian-path': {
-    instance: {
-      vertices: HOUSE_V,
-      edges: [
-        ['v1', 'v2'],
-        ['v2', 'v3'],
-        ['v2', 'v4'],
-        ['v3', 'v5'],
-        ['v4', 'v5'],
-      ],
-    },
-    layout: HOUSE_POS,
+    instance: { vertices: G8_V, edges: G8_E.filter(([u, v]) => !(u === 'v1' && v === 'v2')) },
+    layout: G8_POS,
     frames: [
       {
         text: L(
@@ -210,8 +225,11 @@ export const GRAPH_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
         ),
       },
       {
-        text: L('v1 → v2 → v3 → v5 → v4 で、5つの頂点を1回ずつ通れます。', 'v1 → v2 → v3 → v5 → v4 visits all five vertices once.'),
-        cert: ['v1', 'v2', 'v3', 'v5', 'v4'],
+        text: L(
+          'v1 には辺が1本しかないので閉路は作れませんが、v1 から出発して v1 → v4 → v6 → v7 → v8 → v5 → v3 → v2 と進めば、8つの頂点を1回ずつ通れます。',
+          'v1 has only one edge, so no cycle exists, but starting there, v1 → v4 → v6 → v7 → v8 → v5 → v3 → v2 visits all eight vertices once.',
+        ),
+        cert: ['v1', 'v4', 'v6', 'v7', 'v8', 'v5', 'v3', 'v2'],
         verdict: 'yes',
       },
     ],
@@ -270,15 +288,18 @@ export const GRAPH_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
   },
 
   'longest-path': {
-    instance: house({ k: 4 }),
-    layout: HOUSE_POS,
+    instance: g8({ k: 6 }),
+    layout: G8_POS,
     frames: [
       {
-        text: L('同じ頂点を2度通らずに、辺を k 本以上（ここでは 4 本）たどれるかを問います。', 'Can you walk along at least k edges (here 4) without visiting any vertex twice?'),
+        text: L('同じ頂点を2度通らずに、辺を k 本以上（ここでは 6 本）たどれるかを問います。', 'Can you walk along at least k edges (here 6) without visiting any vertex twice?'),
       },
       {
-        text: L('v4 → v2 → v1 → v3 → v5 とたどれば、同じ頂点を通らずに 4 本の辺を進めます。', 'v4 → v2 → v1 → v3 → v5 walks along 4 edges without repeating a vertex.'),
-        cert: ['v4', 'v2', 'v1', 'v3', 'v5'],
+        text: L(
+          'v6 → v4 → v1 → v2 → v3 → v5 → v8 とたどれば、同じ頂点を通らずに 6 本の辺を進めます。',
+          'v6 → v4 → v1 → v2 → v3 → v5 → v8 walks along 6 edges without repeating a vertex.',
+        ),
+        cert: ['v6', 'v4', 'v1', 'v2', 'v3', 'v5', 'v8'],
         verdict: 'yes',
       },
     ],
@@ -329,7 +350,7 @@ export const GRAPH_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
       terminals: ['v1', 'v2', 'v3'],
       k: 6,
     },
-    layout: at({ v1: [0, 0], v2: [2, 0], v3: [1, 1.8], v4: [1, 0.65] }),
+    layout: at({ v1: [0, 0], v2: [4.4, 0], v3: [2.2, 3.8], v4: [2.2, 1.4] }),
     frames: [
       {
         text: L(
@@ -382,8 +403,8 @@ export const GRAPH_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
   },
 
   'dominating-set': {
-    instance: house({ k: 2 }),
-    layout: HOUSE_POS,
+    instance: g8({ k: 2 }),
+    layout: G8_POS,
     frames: [
       {
         text: L(
@@ -392,8 +413,11 @@ export const GRAPH_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
         ),
       },
       {
-        text: L('v1 と v4 を選べば、v2, v3 は v1 に、v5 は v4 に隣り合います。', 'Choosing v1 and v4 works: v2 and v3 are next to v1, and v5 is next to v4.'),
-        cert: ['v1', 'v4'],
+        text: L(
+          'v2 と v7 を選べば、v1, v3, v4, v5 は v2 に、v6, v8 は v7 に隣り合います。',
+          'Choosing v2 and v7 works: v1, v3, v4 and v5 are next to v2, and v6 and v8 are next to v7.',
+        ),
+        cert: ['v2', 'v7'],
         verdict: 'yes',
       },
     ],
@@ -411,7 +435,7 @@ export const GRAPH_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
       ],
       k: 1,
     },
-    layout: at({ v1: [0, 0], v2: [0, 2], v3: [1.6, 1], v4: [3.2, 1] }),
+    layout: at({ v1: [0, 0], v2: [0, 4], v3: [3, 2], v4: [6, 2] }),
     frames: [
       {
         text: L(
@@ -439,7 +463,7 @@ export const GRAPH_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
       ],
       k: 2,
     },
-    layout: at({ v1: [0, 0], v2: [0, 2], v3: [1.6, 1], v4: [3.2, 1] }),
+    layout: at({ v1: [0, 0], v2: [0, 4], v3: [3, 2], v4: [6, 2] }),
     frames: [
       {
         text: L(
@@ -470,7 +494,7 @@ export const GRAPH_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
       ],
       pattern: ['h1', 'h2', 'h3'],
     },
-    layout: at({ h1: [0, 0.4], h2: [-0.6, 1.6], h3: [0.6, 1.6], g1: [2.2, 0], g2: [4.2, 0], g3: [4.2, 2], g4: [2.2, 2] }),
+    layout: at({ h1: [0, 0.6], h2: [-1, 2.6], h3: [1, 2.6], g1: [3, 0], g2: [6.4, 0], g3: [6.4, 3.4], g4: [3, 3.4] }),
     frames: [
       {
         text: L(
@@ -537,7 +561,7 @@ export const GRAPH_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
       ],
       part: { a1: 0, a2: 0, b1: 1, b2: 1, c1: 2, c2: 2 },
     },
-    layout: at({ a1: [-0.5, 0], a2: [0.5, 0], b1: [-1.9, 2.2], b2: [-1.3, 3], c1: [1.9, 2.2], c2: [1.3, 3] }),
+    layout: at({ a1: [-0.7, 0], a2: [0.7, 0], b1: [-2.7, 3], b2: [-1.8, 4.1], c1: [2.7, 3], c2: [1.8, 4.1] }),
     frames: [
       {
         text: L(
