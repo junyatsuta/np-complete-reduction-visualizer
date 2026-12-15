@@ -35,7 +35,7 @@ export function SetsEditor({ spec, value, onChange }: EditorProps<SetsSpec, Exac
         </>
       }
     >
-      <p className="mb-3 text-sm text-muted">{dict.setsEditor.help}</p>
+      <p className="mb-3 text-sm text-muted">{limits.setSize === 3 ? dict.setsEditor.helpTriples : dict.setsEditor.help}</p>
       <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2">
         <Stepper label={dict.setsEditor.elements} value={t} min={1} max={limits.maxElements} onChange={(c) => emit(c, sets)} />
         <span className="text-sm text-muted">{fmt(dict.setsEditor.summary, { t, s: sets.length })}</span>
@@ -65,7 +65,7 @@ export function SetsEditor({ spec, value, onChange }: EditorProps<SetsSpec, Exac
                       <input
                         type="checkbox"
                         checked={m.includes(e)}
-                        disabled={!m.includes(e) && memberships >= limits.maxMemberships}
+                        disabled={!m.includes(e) && (memberships >= limits.maxMemberships || (limits.setSize !== undefined && m.length >= limits.setSize))}
                         onChange={() => toggle(j, e)}
                         aria-label={fmt(dict.setsEditor.member, { i: j + 1, e })}
                         className="h-4 w-4 cursor-pointer accent-[var(--accent)]"

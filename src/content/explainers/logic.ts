@@ -137,6 +137,33 @@ export const LOGIC_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
     ],
   },
 
+  'planar-positive-1-in-3-sat': {
+    instance: {
+      numVars: 4,
+      clauses: [
+        [1, 2, 3],
+        [2, 3, 4],
+      ],
+      sides: ['above', 'below'],
+    },
+    frames: [
+      {
+        text: L(
+          '否定のない変数3つずつの節を、変数の線の上と下に交差なく描けます。各節で、真になる変数がちょうど1つになるように割り当てる問題です。',
+          'Each clause has three variables and no negations, and the clauses can be drawn above and below the line of variables without crossing. Assign values so that each clause has exactly one true variable.',
+        ),
+      },
+      {
+        text: L(
+          'x₁ と x₄ を真にすると、上の節では x₁ だけ、下の節では x₄ だけが真になります（x₂ だけを真にしても答えになります）。',
+          'Making x₁ and x₄ true leaves only x₁ true in the upper clause and only x₄ true in the lower one (making only x₂ true also works).',
+        ),
+        cert: [T, F, F, T],
+        verdict: 'yes',
+      },
+    ],
+  },
+
   'max-2sat': {
     instance: {
       numVars: 2,

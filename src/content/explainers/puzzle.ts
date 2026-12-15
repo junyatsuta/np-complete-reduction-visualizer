@@ -192,6 +192,38 @@ export const PUZZLE_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
     ],
   },
 
+  kakuro: {
+    instance: {
+      rows: 3,
+      cols: 3,
+      cells: [
+        [[0, 0], [4, 0], [3, 0]],
+        [[0, 3], -1, -1],
+        [[0, 4], -1, -1],
+      ],
+    },
+    frames: [
+      {
+        text: L(
+          '白マスに 1〜9 の数字を入れます。黒マスの斜線の右上の数は右へ続く白マスの和、左下の数は下へ続く白マスの和です。1つの列の中で同じ数字は使えません。',
+          'Write a digit from 1 to 9 in each white cell. In a black cell, the number above the diagonal is the sum of the white cells to its right, and the number below it is the sum of the white cells under it. No digit may repeat within one run.',
+        ),
+      },
+      {
+        text: L(
+          '上の行は 1 + 2 = 3、下の行は 3 + 1 = 4、左の列は 1 + 3 = 4、右の列は 2 + 1 = 3 です。左上を 2 にすると左の列が 2 + 2 になってしまうので、答えはこれだけです。',
+          'The top row is 1 + 2 = 3, the bottom row 3 + 1 = 4, the left column 1 + 3 = 4 and the right column 2 + 1 = 3. Putting 2 in the top-left would make the left column 2 + 2, so this is the only answer.',
+        ),
+        cert: [
+          [0, 0, 0],
+          [0, 1, 2],
+          [0, 3, 1],
+        ],
+        verdict: 'yes',
+      },
+    ],
+  },
+
   kurotto: {
     instance: {
       rows: 5,

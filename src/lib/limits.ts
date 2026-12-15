@@ -12,6 +12,8 @@ export const RENDER_LIMITS = {
   maxCells: 400,
   /** ぬりかべの盤面のマスの数（canvas で描く。平面3-SAT 変数3・節3で最大 4 万ほど） */
   maxBoardCells: 150_000,
+  /** カックロの白マスの数（盤面は斜めに置いた部品なので、ほとんどが黒マス。平面・正の 1-in-3 SAT 節2つで 1.5 万ほど） */
+  maxKakuroWhite: 30_000,
   /** 「それでも描画する」で許す上限 */
   hardMaxElements: 6000,
 } as const;

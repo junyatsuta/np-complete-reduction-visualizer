@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { PROBLEM_IDS, REDUCTIONS, getProblem } from '@/core/registry';
 import { NOT_YET_FROM_SAT, pathFromSat } from '@/core/graph';
 import type { LatinSquareInstance } from '@/core/problems/latin-square-completion';
+import { MAX_KAKURO_SIDE, type KakuroInstance } from '@/core/problems/kakuro';
 import { runReduction } from '@/workers/protocol';
 import {
   REDUCTION_INPUT_SPECS,
@@ -30,7 +31,20 @@ const sourceIds = [...new Set(REDUCTIONS.map((r) => r.from))];
 function arbInput(spec: InputSpec): fc.Arbitrary<unknown> {
   switch (spec.editor) {
     case 'formula': {
-      const { maxVars, maxClauses, maxClauseLength } = spec.limits;
+      const { maxVars, maxClauses, maxClauseLength, positiveExact } = spec.limits;
+      if (positiveExact) {
+        // 否定のない、ちょうど maxClauseLength 個の異なる変数の節（平面・正の 1-in-3 SAT）
+        return fc.integer({ min: maxClauseLength, max: maxVars }).chain((n) =>
+          fc
+            .array(
+              fc
+                .uniqueArray(fc.integer({ min: 1, max: n }), { minLength: maxClauseLength, maxLength: maxClauseLength })
+                .map((c) => [...c].sort((a, b) => a - b)),
+              { minLength: 1, maxLength: maxClauses },
+            )
+            .map((clauses): FormulaInput => ({ numVars: n, clauses, sides: autoSides(clauses) })),
+        );
+      }
       return fc.integer({ min: 1, max: maxVars }).chain((n) =>
         fc
           .array(
@@ -254,7 +268,13 @@ describe.each(specGroups)('入力：%s', (_, spec, reductions) => {
         };
         // 正方形のマス目（ラテン方陣・数独）。行と列の数を持つ盤面（美術館など）は下で調べる
         if (o.cells && o.rows === undefined) expect(o.cells.length ** 2).toBeLessThanOrEqual(RENDER_LIMITS.maxCells);
-        if (o.rows !== undefined && o.cols !== undefined) expect(o.rows * o.cols).toBeLessThanOrEqual(RENDER_LIMITS.maxBoardCells);
+        if (out.problem === 'kakuro') {
+          // カックロは盤面が大きく、ほとんどが黒マス。白マスの数と一辺の長さで調べる
+          const k = out.instance as KakuroInstance;
+          const white = k.cells.reduce((n, row) => n + row.filter((c) => c === -1).length, 0);
+          expect(white).toBeLessThanOrEqual(RENDER_LIMITS.maxKakuroWhite);
+          expect(Math.max(k.rows, k.cols)).toBeLessThanOrEqual(MAX_KAKURO_SIDE);
+        } else if (o.rows !== undefined && o.cols !== undefined) expect(o.rows * o.cols).toBeLessThanOrEqual(RENDER_LIMITS.maxBoardCells);
         if (o.vertices) expect(o.vertices.length).toBeLessThanOrEqual(RENDER_LIMITS.maxVertices);
         if (o.edges ?? o.arcs) expect((o.edges ?? o.arcs ?? []).length).toBeLessThanOrEqual(RENDER_LIMITS.maxEdges);
         if (o.items) expect(o.items.length).toBeLessThanOrEqual(RENDER_LIMITS.maxItems);

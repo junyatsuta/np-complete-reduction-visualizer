@@ -23,6 +23,7 @@ const CONDITIONED: ProblemId[] = [
   'chromatic-number',
   'steiner-tree',
   'job-sequencing',
+  'degree-constrained-spanning-tree',
 ];
 
 describe('条件付きの問題の名前', () => {

@@ -39,6 +39,8 @@ export type InputIssue =
   | { code: 'repeat-in-col'; col: number; value: number }
   | { code: 'part-size'; part: string; min: number; max: number }
   | { code: 'clauses-cross'; a: number; b: number }
+  | { code: 'negative-literal'; clause: number }
+  | { code: 'clause-length'; clause: number; n: number }
   | { code: 'partition-count'; k: number }
   | { code: 'partition-range'; k: number; lo: string; hi: string }
   | { code: 'partition-sum'; sum: string; want: string }
@@ -51,6 +53,8 @@ export type InputIssue =
   | { code: 'too-many-sets'; max: number }
   | { code: 'too-many-memberships'; max: number }
   | { code: 'duplicate-set'; set: number }
+  | { code: 'set-size'; set: number; size: number }
+  | { code: 'elements-multiple'; size: number }
   | { code: 'no-constraints' }
   | { code: 'too-many-constraints'; max: number }
   | { code: 'coefficient-too-large'; max: number }
@@ -69,6 +73,8 @@ export interface FormulaLimits {
   maxVars: number;
   maxClauses: number;
   maxClauseLength: number;
+  /** 否定のない変数だけで、どの節もちょうど maxClauseLength 個の異なる変数（平面・正の 1-in-3 SAT） */
+  positiveExact?: boolean;
 }
 
 export interface GraphLimits {
@@ -97,6 +103,8 @@ export interface SetsLimits {
   maxSets: number;
   /** 集合の大きさの合計の上限 */
   maxMemberships: number;
+  /** どの集合もこの大きさにし、要素の数をこの倍数にする（X3C は 3） */
+  setSize?: number;
 }
 
 export interface IlpLimits {
@@ -200,6 +208,10 @@ function formulaSpec(problem: ProblemId, limits: FormulaLimits, presets: Preset<
       f.clauses.forEach((c, i) => {
         if (c.length === 0) issues.push({ code: 'empty-clause', clause: i + 1 });
         if (c.length > limits.maxClauseLength) issues.push({ code: 'clause-too-long', clause: i + 1, max: limits.maxClauseLength });
+        if (limits.positiveExact) {
+          if (c.some((l) => l < 0)) issues.push({ code: 'negative-literal', clause: i + 1 });
+          else if (c.length > 0 && c.length < limits.maxClauseLength) issues.push({ code: 'clause-length', clause: i + 1, n: limits.maxClauseLength });
+        }
       });
       if (planar) {
         if (f.sides?.length !== f.clauses.length) issues.push({ code: 'invalid' });
@@ -649,6 +661,13 @@ function setsSpec(problem: ProblemId, limits: SetsLimits, presets: Preset<ExactC
       if (f.sets.length === 0) issues.push({ code: 'no-sets' });
       if (f.sets.length > limits.maxSets) issues.push({ code: 'too-many-sets', max: limits.maxSets });
       if (f.sets.reduce((n, s) => n + s.members.length, 0) > limits.maxMemberships) issues.push({ code: 'too-many-memberships', max: limits.maxMemberships });
+      const size = limits.setSize;
+      if (size !== undefined) {
+        if (t % size !== 0) issues.push({ code: 'elements-multiple', size });
+        f.sets.forEach((s, j) => {
+          if (s.members.length !== size) issues.push({ code: 'set-size', set: j + 1, size });
+        });
+      }
       const seen = new Map<string, number>();
       f.sets.forEach((s, j) => {
         const key = [...s.members].sort().join(',');
@@ -926,6 +945,12 @@ export const INPUT_SPECS: Partial<Record<ProblemId, InputSpec>> = {
     { id: 'triangle', name: L('3つの組がどれも重なる（解なし）', 'Three overlapping pairs (no)'), instance: familyFrom(3, [[1, 2], [2, 3], [1, 3]]) },
     { id: 'four', name: L('要素4つ・2通りの覆い方（解あり）', 'Four elements, two covers (yes)'), instance: familyFrom(4, [[1, 2], [3, 4], [2, 3], [1, 4], [1, 3]]) },
   ]),
+  // X3C からは三角形への分割へ（頂点 3q + 9|C| 個）。要素6・集合5までで、最大 51 頂点
+  x3c: setsSpec('x3c', { maxElements: 6, maxSets: 5, maxMemberships: 15, setSize: 3 }, [
+    { id: 'four', name: L('要素6つ・集合4つ（解あり）', 'Six elements, four sets (yes)'), instance: familyFrom(6, [[1, 2, 3], [3, 4, 5], [4, 5, 6], [1, 2, 6]]) },
+    { id: 'overlap', name: L('どの2つも重なる（解なし）', 'Every two sets overlap (no)'), instance: familyFrom(6, [[1, 2, 3], [3, 4, 5], [2, 5, 6]]) },
+    { id: 'one', name: L('要素3つ・集合1つ（解あり）', 'Three elements, one set (yes)'), instance: familyFrom(3, [[1, 2, 3]]) },
+  ]),
   // 分割問題からは最大カットへ（頂点 s 個、辺 s(s−1)/2 本）
   partition: partitionSpec('partition', { maxItems: 8, maxValue: 99n, maxTarget: 0n, noTarget: true }, [
     { id: 'six', name: L('6個の数（解あり）', 'Six numbers (yes)'), instance: partitionFrom([3, 1, 1, 2, 2, 1]) },
@@ -934,6 +959,25 @@ export const INPUT_SPECS: Partial<Record<ProblemId, InputSpec>> = {
   ]),
   // 部品が大きく、変数3・節3で盤面は最大 4 万マスほどになる
   'planar-3sat': formulaSpec('planar-3sat', { maxVars: 3, maxClauses: 3, maxClauseLength: 3 }, PLANAR_PRESETS, true),
+  // 節1つから白マス 6 千ほど、節2つで最大 1.4 万ほどのカックロができる。節2つまで
+  'planar-positive-1-in-3-sat': formulaSpec(
+    'planar-positive-1-in-3-sat',
+    { maxVars: 6, maxClauses: 2, maxClauseLength: 3, positiveExact: true },
+    [
+      { id: 'one', name: L('節1つ（解あり・3通り）', 'One clause (yes, three ways)'), instance: planarOf(3, [[1, 2, 3]], ['above']) },
+      {
+        id: 'shared',
+        name: L('変数2つを共有する2つの節（解あり）', 'Two clauses sharing two variables (yes)'),
+        instance: planarOf(4, [[1, 2, 3], [2, 3, 4]], ['above', 'below']),
+      },
+      {
+        id: 'apart',
+        name: L('共有しない2つの節（解あり・9通り）', 'Two separate clauses (yes, nine ways)'),
+        instance: planarOf(6, [[1, 2, 3], [4, 5, 6]], ['above', 'above']),
+      },
+    ],
+    true,
+  ),
   // 頂点 n 個から位数 2n のラテン方陣ができる。各グループ3個まで（位数 18 まで）
   'tripartite-triangle-partition': tripartiteSpec('tripartite-triangle-partition', { minPerPart: 1, maxPerPart: 3 }, [
     {
@@ -1039,6 +1083,16 @@ export const REDUCTION_INPUT_SPECS: Record<string, InputSpec> = {
   ]),
   // 辺1本につき4頂点。頂点5・辺6までで、閉路を総当たりで探せる大きさ（最大 29 頂点）
   'vertex-cover-to-directed-hamiltonian-cycle': graphSpec(
+    'vertex-cover',
+    { directed: false, withK: true, minVertices: 1, maxVertices: 5, maxEdges: 6 },
+    [
+      { id: 'path', name: L('4頂点の道（k = 2、解あり）', 'Path on 4 vertices (k = 2, yes)'), instance: graphFromPairs(4, [[1, 2], [2, 3], [3, 4]], 2) },
+      { id: 'triangle-no', name: L('三角形（k = 1、解なし）', 'Triangle (k = 1, no)'), instance: graphFromPairs(3, [[1, 2], [2, 3], [1, 3]], 1) },
+      { id: 'star', name: L('星形（k = 1、解あり）', 'Star (k = 1, yes)'), instance: graphFromPairs(4, [[1, 2], [1, 3], [1, 4]], 1) },
+    ],
+  ),
+  // 辺1本につき12頂点。頂点5・辺6までで、最大 77 頂点
+  'vertex-cover-to-hamiltonian-cycle': graphSpec(
     'vertex-cover',
     { directed: false, withK: true, minVertices: 1, maxVertices: 5, maxEdges: 6 },
     [

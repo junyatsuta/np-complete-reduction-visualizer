@@ -67,7 +67,12 @@ export type ProblemId =
   | 'kurotto'
   | 'juosan'
   | 'numberlink-noncovering'
-  | 'wataridori';
+  | 'wataridori'
+  | 'set-splitting'
+  | 'degree-constrained-spanning-tree'
+  | 'partition-into-triangles'
+  | 'planar-positive-1-in-3-sat'
+  | 'kakuro';
 
 export type ProblemCategory = 'logic' | 'graph' | 'number' | 'set' | 'puzzle';
 

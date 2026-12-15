@@ -123,6 +123,7 @@ function GuiEditor({
             clause={c}
             numVars={numVars}
             maxLength={limits.maxClauseLength}
+            positive={limits.positiveExact === true}
             side={planar ? curSides[j] : undefined}
             onSide={(s) => emit({ numVars, clauses }, curSides.map((x, i) => (i === j ? s : x)))}
             onChange={(nc) => update(j, nc)}
@@ -135,7 +136,10 @@ function GuiEditor({
         type="button"
         className="mt-3 rounded-lg border border-dashed border-line-strong px-3 py-1.5 text-sm text-muted hover:border-accent hover:text-accent disabled:opacity-40"
         disabled={clauses.length >= limits.maxClauses}
-        onClick={() => emit({ numVars, clauses: [...clauses, [1]] }, [...curSides, 'above'])}
+        onClick={() => {
+          const fresh = limits.positiveExact ? Array.from({ length: Math.min(numVars, limits.maxClauseLength) }, (_, i) => i + 1) : [1];
+          emit({ numVars, clauses: [...clauses, fresh] }, [...curSides, 'above']);
+        }}
       >
         ＋ {dict.editor.addClause}
       </button>
@@ -148,6 +152,7 @@ function ClauseRow({
   clause,
   numVars,
   maxLength,
+  positive,
   side,
   onSide,
   onChange,
@@ -155,6 +160,8 @@ function ClauseRow({
 }: {
   index: number;
   maxLength: number;
+  /** 否定を使わない（否定の切り替えを出さない） */
+  positive: boolean;
   side?: Side;
   onSide: (s: Side) => void;
   clause: number[];
@@ -163,9 +170,9 @@ function ClauseRow({
   onRemove: () => void;
 }) {
   const { dict } = useI18n();
-  const options = Array.from({ length: numVars }, (_, i) => [i + 1, -(i + 1)])
+  const options = Array.from({ length: numVars }, (_, i) => (positive ? [i + 1] : [i + 1, -(i + 1)]))
     .flat()
-    .filter((l) => !clause.includes(l));
+    .filter((l) => !clause.includes(l) && !clause.includes(-l));
   return (
     <li className="flex flex-wrap items-center gap-1.5 rounded-sm border border-line bg-bg/60 px-2.5 py-2">
       <span className="w-8 text-xs font-semibold text-muted">C{index + 1}</span>
@@ -173,18 +180,22 @@ function ClauseRow({
         <span key={`${lit}-${k}`} className="inline-flex items-center">
           {k > 0 && <span className="mx-1 text-muted">∨</span>}
           <span className="inline-flex items-center overflow-hidden rounded-lg border border-line bg-surface">
-            <button
-              type="button"
-              title={fmt(dict.editor.toggleNegation, { lit: formatLiteral(lit) })}
-              aria-label={fmt(dict.editor.toggleNegation, { lit: formatLiteral(lit) })}
-              className="min-h-7 px-2 py-0.5 font-mono text-sm hover:bg-accent-soft"
-              onClick={() => {
-                if (clause.includes(-lit)) return;
-                onChange(clause.map((x, i) => (i === k ? -x : x)));
-              }}
-            >
-              {formatLiteral(lit)}
-            </button>
+            {positive && lit > 0 ? (
+              <span className="min-h-7 px-2 py-0.5 font-mono text-sm">{formatLiteral(lit)}</span>
+            ) : (
+              <button
+                type="button"
+                title={fmt(dict.editor.toggleNegation, { lit: formatLiteral(lit) })}
+                aria-label={fmt(dict.editor.toggleNegation, { lit: formatLiteral(lit) })}
+                className="min-h-7 px-2 py-0.5 font-mono text-sm hover:bg-accent-soft"
+                onClick={() => {
+                  if (clause.includes(-lit)) return;
+                  onChange(clause.map((x, i) => (i === k ? -x : x)));
+                }}
+              >
+                {formatLiteral(lit)}
+              </button>
+            )}
             <button
               type="button"
               aria-label={fmt(dict.editor.removeLiteral, { lit: formatLiteral(lit) })}

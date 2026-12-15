@@ -105,14 +105,48 @@ function hamiltonSearch(
   start: string,
   closeCycle: boolean,
   tick: () => void,
+  /** 無向グラフなら、次数による枝刈りも使う */
+  undirected = false,
 ): string[] | null {
   const n = vertices.length;
   const path = [start];
   const visited = new Set([start]);
+  // 枝刈り：まだ通っていない頂点がすべて、いまの端から（通っていない頂点だけを通って）届くこと。
+  // 閉路なら、さらに出発点へ戻れること。無向なら、通っていない頂点に使える辺が2本（経路なら1つの頂点だけ1本）残っていること
+  const hopeless = (last: string): boolean => {
+    const seen = new Set<string>();
+    const queue = [last];
+    let back = false;
+    while (queue.length) {
+      // 枝刈りの手間も探索の手数に数える（大きなグラフで上限まで探すときの時間を、枝刈りなしと同じ程度に抑える）
+      tick();
+      const x = queue.pop() as string;
+      for (const y of next.get(x) ?? []) {
+        if (y === start && x !== last) back = true;
+        if (visited.has(y) || seen.has(y)) continue;
+        seen.add(y);
+        queue.push(y);
+      }
+    }
+    if (seen.size !== n - path.length) return true;
+    if (closeCycle && !back) return true;
+    if (undirected) {
+      let ones = 0;
+      for (const w of seen) {
+        let free = 0;
+        for (const y of next.get(w) ?? []) if (!visited.has(y) || y === last || (closeCycle && y === start)) free++;
+        if (free < 2) {
+          if (closeCycle || free === 0 || ++ones > 1) return true;
+        }
+      }
+    }
+    return false;
+  };
   const dfs = (): boolean => {
     tick();
     const last = path[path.length - 1];
     if (path.length === n) return closeCycle ? (next.get(last)?.has(start) ?? false) : true;
+    if (path.length > 1 && hopeless(last)) return false;
     for (const u of next.get(last) ?? []) {
       if (visited.has(u)) continue;
       visited.add(u);
@@ -131,7 +165,7 @@ export function findHamiltonianCycle(g: Graph, budget: number = DEFAULT_BUDGET):
   if (g.vertices.length < 3) return null;
   const adj = adjacency(g);
   if ([...adj.values()].some((s) => s.size < 2)) return null;
-  return hamiltonSearch(g.vertices, adj, g.vertices[0], true, makeBudget(budget, 'hamiltonian cycle'));
+  return hamiltonSearch(g.vertices, adj, g.vertices[0], true, makeBudget(budget, 'hamiltonian cycle'), true);
 }
 
 /** 有向ハミルトン閉路（2頂点以上） */
@@ -155,7 +189,7 @@ export function findHamiltonianPath(g: Graph, budget: number = DEFAULT_BUDGET): 
   // 次数1の頂点があれば、それは必ず端点
   const starts = deg1.length > 0 ? [deg1[0]] : g.vertices;
   for (const s of starts) {
-    const r = hamiltonSearch(g.vertices, adj, s, false, tick);
+    const r = hamiltonSearch(g.vertices, adj, s, false, tick, true);
     if (r) return r;
   }
   return null;

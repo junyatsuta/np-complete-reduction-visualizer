@@ -22,7 +22,14 @@ const stroke = (em: Emphasis, sol: boolean | undefined): string =>
  * 平面3-SATの図。変数を左から番号順に一直線に並べ、節を線の上か下の横棒と、変数へ下ろす足で描く。
  * 否定のリテラルは、足の根元に白い丸を付けて示す（色だけに頼らない）。
  */
-export function PlanarFormulaView({ instance, layout, view, cert, title }: RendererProps<Planar3SatInstance>) {
+export function PlanarFormulaView({
+  instance,
+  layout,
+  view,
+  cert,
+  title,
+  exactlyOne = false,
+}: RendererProps<Planar3SatInstance> & { /** 1-in-3：真のリテラルがちょうど1つのとき満たす */ exactlyOne?: boolean }) {
   const { dict } = useI18n();
   const a = Array.isArray(cert) ? (cert as Assignment) : undefined;
   const labels = layout?.type === 'labels' ? layout.labels : undefined;
@@ -79,7 +86,7 @@ export function PlanarFormulaView({ instance, layout, view, cert, title }: Rende
           const dir = instance.sides[idx] === 'above' ? -1 : 1;
           const y = dir * geo.depthOf(idx) * LEVEL;
           const xs = clause.map((lit) => geo.legX.get(`${idx}:${Math.abs(lit)}`) ?? Math.abs(lit) * UNIT);
-          const sat = a ? clause.some((lit) => literalValue(lit, a)) : undefined;
+          const sat = a ? (exactlyOne ? clause.filter((lit) => literalValue(lit, a)).length === 1 : clause.some((lit) => literalValue(lit, a))) : undefined;
           const width = em === 'none' ? 1.3 : 2.2;
           return (
             <g key={key} data-ref={key} className={em === 'fresh' ? 'fig-new' : undefined}>

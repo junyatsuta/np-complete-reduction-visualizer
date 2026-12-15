@@ -121,6 +121,10 @@ import { planar3SatToMinesweeper } from './reductions/planar-3sat-to-minesweeper
 import { numberlinkProblem } from './problems/numberlink';
 import { threeSatToNumberlink } from './reductions/3sat-to-numberlink';
 import { kurottoProblem } from './problems/kurotto';
+import { kakuroProblem } from './problems/kakuro';
+import { planarPositiveOneInThreeProblem } from './problems/planar-positive-1-in-3-sat';
+import { planar3SatToPlanarPositive1In3Sat } from './reductions/planar-3sat-to-planar-positive-1-in-3-sat';
+import { planarPositive1In3SatToKakuro } from './reductions/planar-positive-1-in-3-sat-to-kakuro';
 import { planar3SatToKurotto } from './reductions/planar-3sat-to-kurotto';
 import { juosanProblem } from './problems/juosan';
 import { planar3SatToJuosan } from './reductions/planar-3sat-to-juosan';
@@ -128,6 +132,13 @@ import { numberlinkNoncoveringProblem } from './problems/numberlink-noncovering'
 import { planar3SatToNumberlinkNoncovering } from './reductions/planar-3sat-to-numberlink-noncovering';
 import { wataridoriProblem } from './problems/wataridori';
 import { numberlinkNoncoveringToWataridori } from './reductions/numberlink-noncovering-to-wataridori';
+import { vertexCoverToHamCycle } from './reductions/vertex-cover-to-hamiltonian-cycle';
+import { setSplittingProblem } from './problems/set-splitting';
+import { nae3SatToSetSplitting } from './reductions/nae-3sat-to-set-splitting';
+import { degreeSpanningTreeProblem } from './problems/degree-constrained-spanning-tree';
+import { hamPathToDegreeSpanningTree } from './reductions/hamiltonian-path-to-degree-constrained-spanning-tree';
+import { trianglePartitionProblem } from './problems/partition-into-triangles';
+import { x3cToTrianglePartition } from './reductions/x3c-to-partition-into-triangles';
 
 /** 型を消した問題定義（registry で一括して扱うため） */
 export type AnyProblem = ProblemDef<unknown, unknown>;
@@ -191,6 +202,11 @@ export const PROBLEMS: Record<ProblemId, AnyProblem> = {
   juosan: juosanProblem,
   'numberlink-noncovering': numberlinkNoncoveringProblem,
   wataridori: wataridoriProblem,
+  'set-splitting': setSplittingProblem,
+  'degree-constrained-spanning-tree': degreeSpanningTreeProblem,
+  'partition-into-triangles': trianglePartitionProblem,
+  'planar-positive-1-in-3-sat': planarPositiveOneInThreeProblem,
+  kakuro: kakuroProblem,
 } as Record<ProblemId, AnyProblem>;
 
 export const REDUCTIONS: AnyReduction[] = [
@@ -265,6 +281,12 @@ export const REDUCTIONS: AnyReduction[] = [
   planar3SatToJuosan,
   planar3SatToNumberlinkNoncovering,
   numberlinkNoncoveringToWataridori,
+  vertexCoverToHamCycle,
+  nae3SatToSetSplitting,
+  hamPathToDegreeSpanningTree,
+  x3cToTrianglePartition,
+  planar3SatToPlanarPositive1In3Sat,
+  planarPositive1In3SatToKakuro,
 ] as AnyReduction[];
 
 export const PROBLEM_IDS = Object.keys(PROBLEMS) as ProblemId[];

@@ -64,6 +64,11 @@ const POS: Record<ProblemId, [number, number]> = {
   juosan: [3, 17.5],
   'numberlink-noncovering': [3, 18.6],
   wataridori: [4, 18.6],
+  'set-splitting': [3, 19.7],
+  'degree-constrained-spanning-tree': [7, 4.4],
+  'partition-into-triangles': [6, 12],
+  'planar-positive-1-in-3-sat': [3, 20.8],
+  kakuro: [4, 20.8],
 };
 
 /**
@@ -75,6 +80,7 @@ const VIA_ROW: Record<string, number> = {
   '3sat-to-vertex-cover': 3.98,
   '3sat-to-directed-hamiltonian-cycle': 4.14,
   'nae-3sat-to-max-cut': 8.51,
+  'vertex-cover-to-hamiltonian-cycle': 2.92,
 };
 
 const MAX_ROW = Math.max(...Object.values(POS).map(([, y]) => y));

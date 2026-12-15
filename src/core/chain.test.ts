@@ -53,8 +53,10 @@ describe('帰着グラフ', () => {
  * ハミルトン閉路 → 巡回セールスマンは完全グラフを作るので、SAT からつないだ数百頂点のグラフでは辺が数十万本になる。
  * 3次元マッチング → 分割は、SAT からつなぐと要素が数百個になり、数が千ビットを超える（その先の最大カットは、
  * その数どうしの積を重みにした完全グラフになる）。
+ * X3C → 三角形への分割は、集合ごとに9頂点の部品を足す。SAT からつなぐと X3C の集合が数千個になり、グラフが数万頂点になる。
  * グラフ3彩色 → 平面グラフの3彩色は、交点ごとに13頂点のガジェットを置く。SAT からつないだ数十頂点・百本以上の辺の
  * グラフを円に並べると交点が数千個になる。
+ * 平面・正の 1-in-3 SAT → カックロは、節1つで白マスが 6 千ほどになる。SAT からつなぐと 1-in-3 の節が数百個になり、盤面が作れない。
  * サイトもチェーンを一度に実行しない（AGENTS.md 1）。
  */
 const TOO_LARGE_TO_CHAIN = new Set([
@@ -73,6 +75,8 @@ const TOO_LARGE_TO_CHAIN = new Set([
   'hamiltonian-cycle-to-tsp',
   '3dm-to-partition',
   '3-coloring-to-planar-3-coloring',
+  'x3c-to-partition-into-triangles',
+  'planar-positive-1-in-3-sat-to-kakuro',
 ]);
 
 describe('チェーン全体', () => {

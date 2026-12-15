@@ -584,4 +584,70 @@ export const GRAPH_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
       },
     ],
   },
+
+  'degree-constrained-spanning-tree': {
+    instance: g8({ k: 3 }),
+    layout: G8_POS,
+    frames: [
+      {
+        text: L(
+          'すべての頂点を結ぶ木を作ります。条件は、どの頂点にも木の辺が k 本以下（ここでは 3 本以下）しか接しないことです。',
+          'Build a tree that connects every vertex. The rule: no vertex may touch more than k tree edges (here 3).',
+        ),
+      },
+      {
+        text: L(
+          'v4 から v1・v2・v6 へ枝分かれさせ、v2 → v3 → v5 → v7 → v8 とつなげば、8頂点を結ぶ木になり、次数がいちばん大きい v4 でも 3 です。k = 2 にすると、木は枝分かれのない一本道（ハミルトン経路）に限られます。',
+          'Branch from v4 to v1, v2 and v6, and continue v2 → v3 → v5 → v7 → v8. This tree connects all 8 vertices, and even v4, the busiest vertex, has degree 3. With k = 2 the tree could only be a single unbranched path (a Hamiltonian path).',
+        ),
+        cert: ['v1--v4', 'v2--v4', 'v4--v6', 'v2--v3', 'v3--v5', 'v5--v7', 'v7--v8'],
+        verdict: 'yes',
+      },
+    ],
+  },
+
+  'partition-into-triangles': {
+    instance: {
+      vertices: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9'],
+      edges: [
+        ['v1', 'v2'],
+        ['v2', 'v3'],
+        ['v3', 'v4'],
+        ['v5', 'v6'],
+        ['v6', 'v7'],
+        ['v8', 'v9'],
+        ['v1', 'v5'],
+        ['v2', 'v5'],
+        ['v2', 'v6'],
+        ['v3', 'v6'],
+        ['v3', 'v7'],
+        ['v4', 'v7'],
+        ['v5', 'v8'],
+        ['v6', 'v8'],
+        ['v6', 'v9'],
+        ['v7', 'v9'],
+      ],
+    },
+    layout: at({ v1: [0, 5.2], v2: [3, 5.2], v3: [6, 5.2], v4: [9, 5.2], v5: [1.5, 2.6], v6: [4.5, 2.6], v7: [7.5, 2.6], v8: [3, 0], v9: [6, 0] }),
+    frames: [
+      {
+        text: L(
+          '9個の頂点を3個ずつに分けて、どの組も三角形（3頂点が互いに辺で結ばれている）になるようにできるかを問います。',
+          'Can the 9 vertices be split into groups of three so that every group is a triangle (all three pairwise joined)?',
+        ),
+      },
+      {
+        text: L(
+          '左下の v1 が入れる三角形は v1・v2・v5 だけ、右下の v4 は v3・v4・v7 だけです。残った v6・v8・v9 も三角形なので、3つの三角形に分けられます。',
+          'The bottom-left v1 fits only in the triangle v1, v2, v5, and the bottom-right v4 only in v3, v4, v7. The remaining v6, v8, v9 also form a triangle, so the vertices split into three triangles.',
+        ),
+        cert: [
+          ['v1', 'v2', 'v5'],
+          ['v3', 'v4', 'v7'],
+          ['v6', 'v8', 'v9'],
+        ],
+        verdict: 'yes',
+      },
+    ],
+  },
 };

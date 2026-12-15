@@ -6,6 +6,7 @@ import type { SubsetSumInstance } from '../problems/subset-sum';
 import type { LatinSquareInstance } from '../problems/latin-square-completion';
 import type { TripartiteGraph } from '../problems/tripartite-triangle-partition';
 import type { Planar3SatInstance } from '../problems/planar-3sat';
+import type { PlanarPositiveOneInThreeInstance } from '../problems/planar-positive-1-in-3-sat';
 import type { ThreeDmInstance } from '../problems/3dm';
 import { clauseVars, crosses, type Side } from '../problems/planar-3sat/layout';
 
@@ -173,6 +174,36 @@ export function arbPlanar3Sat(maxVars = 4, maxClauses = 4): fc.Arbitrary<Planar3
 }
 
 /**
+ * 平面・正の 1-in-3 SAT（変数 3〜maxVars 個、節 1〜maxClauses 個）。各節は異なる3変数。
+ * 節は上か下の、交差しない側に置く（どちらも交差するなら捨てる）。
+ */
+export function arbPlanarPositive1In3(maxVars = 5, maxClauses = 3): fc.Arbitrary<PlanarPositiveOneInThreeInstance> {
+  return fc.integer({ min: 3, max: Math.max(3, maxVars) }).chain((n) =>
+    fc
+      .array(fc.tuple(fc.uniqueArray(fc.integer({ min: 1, max: n }), { minLength: 3, maxLength: 3 }), fc.boolean()), {
+        minLength: 1,
+        maxLength: maxClauses,
+      })
+      .map((raw) => {
+        const clauses: number[][] = [];
+        const sides: Side[] = [];
+        for (const [vars, pref] of raw) {
+          const c = [...vars].sort((a, b) => a - b);
+          const first: Side = pref ? 'above' : 'below';
+          for (const side of [first, first === 'above' ? 'below' : 'above'] as Side[]) {
+            if (clauses.every((d, k) => sides[k] !== side || !crosses(c, clauseVars(d)))) {
+              clauses.push(c);
+              sides.push(side);
+              break;
+            }
+          }
+        }
+        return { numVars: n, clauses, sides };
+      }),
+  );
+}
+
+/**
  * 3次元マッチング（各グループ q 個まで）。半分ほどは完全マッチングを1つ埋め込み、残りはでたらめな三つ組。
  * どこにも現れない要素があるものも出る。
  */
@@ -300,4 +331,17 @@ export function arbNumberlink(maxRows = 3, maxCols = 3, maxPairs = 2): fc.Arbitr
           return { rows, cols, cells };
         }),
     );
+}
+
+/** X3C（要素 3q 個、3要素の集合）。半分ほどは、要素を並べ替えて3つずつに切った完全被覆を混ぜる */
+export function arbX3c(maxQ = 2, maxSets = 5) {
+  return fc.integer({ min: 1, max: maxQ }).chain((q) => {
+    const universe = Array.from({ length: 3 * q }, (_, i) => `u${i + 1}`);
+    const triple = fc.uniqueArray(fc.constantFrom(...universe), { minLength: 3, maxLength: 3 });
+    const planted = fc.shuffledSubarray(universe, { minLength: 3 * q, maxLength: 3 * q }).map((p) => Array.from({ length: q }, (_, i) => p.slice(3 * i, 3 * i + 3)));
+    return fc.record({ withCover: fc.boolean(), cover: planted, extra: fc.array(triple, { maxLength: maxSets }) }).map(({ withCover, cover, extra }) => {
+      const raw = [...(withCover ? cover : []), ...extra].slice(0, Math.max(maxSets, withCover ? q : 0));
+      return { universe, sets: raw.map((members, j) => ({ id: `S${j + 1}`, members })) };
+    });
+  });
 }

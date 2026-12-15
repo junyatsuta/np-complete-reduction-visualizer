@@ -852,4 +852,88 @@ export const PROBLEM_ARTICLES_EN: Record<ProblemId, ProblemArticleText> = {
       'If the groups total A and B, the cut weighs A·B. With A + B fixed, A·B is largest when A = B, where it equals (Σc)² / 4. So a cut of weight at least W exists exactly when the numbers split into two equal sums.',
     ],
   },
+  'set-splitting': {
+    description: 'What set splitting (hypergraph 2-coloring) is, and the reduction from NAE-3SAT.',
+    definition: [
+      'We are given a ground set U and subsets S1, …, Sm of U.',
+      'Set splitting asks whether the elements of U can be split into two groups A and B so that every set Si contains elements of both A and B. Viewing the sets as edges, it asks whether a hypergraph can be 2-colored with no single-colored edge.',
+      'Despite the similar name, it is a different problem from partition, which splits numbers into two groups with equal sums.',
+    ],
+    example: [
+      'With S1 = {1, 2}, S2 = {2, 3} and S3 = {1, 3}, any split puts two of the three elements in the same group, and the set made of those two is not split. The answer is “no”. Changing S3 to {1, 3, 4} gives “yes” with A = {1, 3} and B = {2, 4}.',
+    ],
+    whyNp: 'Given the elements of group A, check for each set that it has an element in A and one outside A.',
+    hardness: [
+      'For each variable xi of NAE-3SAT, make elements xi and ¬xi and add the set {xi, ¬xi}. Splitting it puts xi and ¬xi in different groups, so A can be read as the group of true literals.',
+      'For each clause, add the set of its literals. That set is split ⇔ the clause has both a true and a false literal, which is exactly the NAE condition.',
+    ],
+  },
+  'degree-constrained-spanning-tree': {
+    description: 'What the degree-constrained spanning tree problem is, and the reduction from Hamiltonian path.',
+    definition: [
+      'We are given an undirected graph and an integer k. The question is whether some tree containing every vertex (a spanning tree) has at most k tree edges at every vertex.',
+      'A spanning tree is easy to find, but bounding the degree makes the problem hard. Minimizing the largest degree is NP-hard; the decision form with the condition “degree ≤ k” is NP-complete.',
+    ],
+    example: [
+      'In a star where one center is joined to three other vertices, the only spanning tree is the star itself, and the center has degree 3. The answer is “yes” for k = 3 and “no” for k = 2.',
+    ],
+    whyNp: 'Given a set of edges, check that it has one edge fewer than the vertices and no cycle (so it is a spanning tree), and that every vertex touches at most k of them.',
+    hardness: [
+      'Take the graph of the Hamiltonian path instance unchanged and set k = 2.',
+      'A tree in which every degree is at most 2 has no branching: it is a single path. A single path through all vertices is exactly a Hamiltonian path, so the answers agree.',
+    ],
+  },
+  'partition-into-triangles': {
+    description: 'What partition into triangles is, and the reduction from exact cover by 3-sets (X3C).',
+    definition: [
+      'We are given an undirected graph with 3q vertices.',
+      'Partition into triangles asks whether the vertices can be split into q groups of three so that the three vertices of every group are pairwise adjacent (form a triangle).',
+    ],
+    example: [
+      'A graph made of two triangles joined by a single edge splits into the two triangles, so the answer is “yes”. A cycle on six vertices has no triangle at all, so the answer is “no”.',
+    ],
+    whyNp: 'Given a list of vertex triples, check that every vertex appears exactly once and that each triple has all three edges.',
+    hardness: [
+      'Make each element of the X3C instance a vertex, and for each 3-element set {x, y, z} attach a gadget of nine new vertices a1–a9 and 18 edges: a small triangle hangs off each of x, y, z, and a3, a6, a9 form a triangle in the middle.',
+      'The gadget can be split into triangles in only two ways: take x, y, z into its triangles (the set is chosen), or leave them alone and form three triangles inside the gadget (not chosen). An element vertex can only join the gadget of a set containing it, so the whole graph splits into triangles ⇔ every element lies in exactly one chosen set.',
+      'Garey & Johnson call this technique, which replaces each piece (here each set) of the original instance with a small graph doing the same job, “local replacement”.',
+    ],
+  },
+  'planar-positive-1-in-3-sat': {
+    description: 'What planar positive 1-in-3 SAT is, and the reduction from planar 3-SAT that rewrites a formula with “exactly one” clauses and no negations (Mulzer–Rote 2008).',
+    definition: [
+      'We are given a formula in which every clause contains exactly three different variables, none of them negated. Put the variables in a row and each clause above or below the row, joined to its variables by lines; the lines must be drawable without crossings (the same drawing as in planar 3-SAT).',
+      'Planar positive 1-in-3 SAT asks whether there is an assignment that makes exactly one variable true in every clause.',
+      'Without negations, ordinary SAT is always satisfied by making everything true. The “exactly one” condition rules out both all-true and all-false.',
+    ],
+    example: [
+      'For the two clauses (x1, x2, x3) and (x2, x3, x4), making only x2 true, or making x1 and x4 true, leaves exactly one true variable in each clause.',
+      'Take the four clauses (x1, x2, x3), (x1, x2, x4), (x1, x3, x4) and (x2, x3, x4). Whichever single variable is true, the clause without it has no true variable; with two or more true, a clause containing two of them has two. So the answer is “no” (these four clauses can be drawn without crossings, but they exceed this site’s input limit, so they are not a preset).',
+    ],
+    whyNp: 'Given an assignment, count the true variables among the three in each clause and check that there is exactly one.',
+    hardness: [
+      'Mulzer and Rote (2008) built this reduction from planar 3-SAT on the way to proving that minimum-weight triangulation is NP-hard. It expresses negation and “at least one” using only “exactly one” clauses, keeping the formula planar.',
+      'The key piece is an “inequality”. The four clauses (p, a, s), (a, b, c), (a, c, d), (b, c, d) on helper variables a, b, c, d can only be satisfied with c true and a, b, d false. Then (p, a, s) makes exactly one of p and s true, that is, s = ¬p.',
+      'For each variable, a chain x, ¬x, x, ¬x, … linked by inequalities is built, one element per literal that the clauses use. The elements sit next to each other on the variable line, so every clause can use x or ¬x close by without breaking planarity.',
+      'Each original clause (X ∨ Y ∨ Z) becomes a few “exactly one” clauses with helper variables, plus inequalities. If one of X, Y, Z is true the helpers can be chosen; if all three are false, some clause always gets the wrong number of true variables. Clauses with one or two literals are padded to three with a variable that is forced false.',
+    ],
+  },
+  kakuro: {
+    description: 'What the pencil puzzle Kakuro is, and how its NP-completeness follows from planar positive 1-in-3 SAT through cycle covers with required edges.',
+    definition: [
+      'The board has white and black cells. A black cell has a diagonal, with the sum of the white cells to its right written above the diagonal and the sum of the white cells below it written under the diagonal.',
+      'Write one digit from 1 to 9 in every white cell. Each maximal horizontal or vertical stretch of white cells (a “run”) must add up to the number in the black cell to its left or above it, and no digit may repeat within a run.',
+      'Kakuro (Cross Sum) asks whether the digits can be filled in this way. The board may be any size, while the digits stay 1–9.',
+    ],
+    example: [
+      'In a 2×2 block of white cells whose top row sums to 3, bottom row to 4, left column to 4 and right column to 3, the top row is {1, 2}. A 2 in the top-left would force a 2 in the bottom-left as well, repeating the digit, so the answer is unique: 1 and 2 on top, 3 and 1 below.',
+      'A two-cell run with sum 2 has no solution, since 1 + 1 repeats a digit. Sum 3 forces {1, 2} and sum 17 forces {8, 9}: sums narrowing down the possible digits is the heart of Kakuro.',
+    ],
+    whyNp: 'Given a filled board, add up each run, compare it with its clue, and check that no digit appears twice in a run.',
+    hardness: [
+      'Seta (2002) showed that Kakuro (Cross Sum) is NP-complete, along with the hardness of asking for another solution. This site follows a newer proof by Susukita and Teruyama (2026).',
+      'First, planar positive 1-in-3 SAT is reduced to the required-edge cycle cover problem: in a graph with both directed and undirected edges, is there a set of cycles that visits every vertex exactly once and uses all the specified edges? A variable is a ring-shaped gadget covered either by one cycle around the ring (false) or by small cycles, one per clause (true). A clause gadget can be covered only when exactly one of its three variables is true.',
+      'Then the graph is drawn on a Kakuro board. A vertex is a T shape of white cells and an edge is a narrow corridor of white cells. The digit in the end cell of an edge is 1 for “not used” and 2 or 3 for “used, in this direction”; the run sums and the no-repeat rule force exactly two used edges at every vertex, so that the cycles pass through it. The board is hundreds of cells across, so this site shows it gadget by gadget.',
+    ],
+  },
 };

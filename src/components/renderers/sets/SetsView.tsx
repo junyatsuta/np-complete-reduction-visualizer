@@ -15,12 +15,14 @@ const cls = (em: Emphasis, chosen: boolean): string => {
  * 集合族の問題（集合パッキング・集合被覆・完全被覆・ヒッティング集合）の描画。
  * 上に要素の一覧、下に「集合 → 含む要素」の表。名前は帰着のヒント（labels）があればそれを使う。
  * 解を重ねると、選んだ集合（ヒッティング集合では選んだ要素）を塗り、✓ と数でも示す。
+ * 集合分割では、組 A の要素を塗って「A」、組 B の要素に「B」を添え、集合ごとに両方の組の要素があるかを示す。
  */
 export function SetsView({ problem, instance, layout, view, cert, title }: RendererProps<SetFamily & { k?: number }>) {
   const { dict } = useI18n();
   const labels = layout?.type === 'labels' ? layout.labels : {};
   const name = (id: string) => labels[id] ?? id;
-  const pickElements = problem === 'hitting-set';
+  const splitting = problem === 'set-splitting';
+  const pickElements = problem === 'hitting-set' || splitting;
   const picked = new Set(Array.isArray(cert) ? (cert as string[]) : []);
   const showCert = Array.isArray(cert);
   // 要素ごとに、選んだ集合に何回入っているか（集合を選ぶ問題のとき）
@@ -46,7 +48,8 @@ export function SetsView({ problem, instance, layout, view, cert, title }: Rende
             <span key={e} data-ref={key} className={`rounded-md border border-line px-1.5 py-0.5 font-mono text-xs ${cls(emphasisOf(view, key), chosen)}`}>
               {name(e)}
               {showCert && !pickElements && <span className={`ml-1 ${n === 1 ? 'text-sol' : 'text-bad'}`}>×{n}</span>}
-              {showCert && pickElements && chosen && <span className="ml-1 text-sol">✓</span>}
+              {showCert && splitting && <span className={`ml-1 ${chosen ? 'text-sol' : 'text-muted'}`}>{chosen ? dict.sets.sideA : dict.sets.sideB}</span>}
+              {showCert && pickElements && !splitting && chosen && <span className="ml-1 text-sol">✓</span>}
             </span>
           );
         })}
@@ -56,7 +59,7 @@ export function SetsView({ problem, instance, layout, view, cert, title }: Rende
           <tr className="border-b border-line text-muted">
             <th className="px-2 py-1 text-left">{dict.sets.set}</th>
             <th className="px-2 py-1 text-left">{dict.sets.members}</th>
-            {showCert && <th className="px-2 py-1 text-left">{pickElements ? dict.sets.hits : dict.sets.chosen}</th>}
+            {showCert && <th className="px-2 py-1 text-left">{splitting ? dict.sets.split : pickElements ? dict.sets.hits : dict.sets.chosen}</th>}
           </tr>
         </thead>
         <tbody>
@@ -86,7 +89,19 @@ export function SetsView({ problem, instance, layout, view, cert, title }: Rende
                 </td>
                 {showCert && (
                   <td className="px-2 text-sol">
-                    {pickElements ? <span className={hits === 1 ? 'text-sol' : 'text-bad'}>{hits} {hits === 1 ? '✓' : '✗'}</span> : chosen ? '✓' : ''}
+                    {splitting ? (
+                      <span className={hits > 0 && hits < s.members.length ? 'text-sol' : 'text-bad'}>
+                        {dict.sets.sideA} {hits}・{dict.sets.sideB} {s.members.length - hits} {hits > 0 && hits < s.members.length ? '✓' : '✗'}
+                      </span>
+                    ) : pickElements ? (
+                      <span className={hits === 1 ? 'text-sol' : 'text-bad'}>
+                        {hits} {hits === 1 ? '✓' : '✗'}
+                      </span>
+                    ) : chosen ? (
+                      '✓'
+                    ) : (
+                      ''
+                    )}
                   </td>
                 )}
               </tr>

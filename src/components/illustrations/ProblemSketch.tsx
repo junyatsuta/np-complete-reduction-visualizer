@@ -192,6 +192,74 @@ function Body({ problem, dict }: { problem: ProblemId; dict: Dictionary }) {
         </>
       );
     }
+    case 'planar-positive-1-in-3-sat': {
+      // 否定のない3変数の節を線の上下に。真の変数（塗った丸）は、どの節にもちょうど1つ
+      const xs = [22, 47, 72, 97];
+      const bar = (y: number, legs: number[], dir: 1 | -1) => (
+        <g stroke={ACCENT} strokeWidth={2.2} strokeLinecap="round">
+          <line x1={xs[legs[0]]} y1={y} x2={xs[legs[legs.length - 1]]} y2={y} />
+          {legs.map((i) => (
+            <line key={i} x1={xs[i]} y1={y} x2={xs[i]} y2={36 + dir * 6} />
+          ))}
+        </g>
+      );
+      return (
+        <>
+          <line x1={6} y1={36} x2={114} y2={36} stroke={EDGE} strokeWidth={1.4} />
+          {bar(12, [0, 1, 2], -1)}
+          {bar(60, [1, 2, 3], 1)}
+          {xs.map((x, i) => (
+            <circle key={i} cx={x} cy={36} r={5.5} fill={i === 0 || i === 3 ? SOL : SURFACE} stroke={INK} strokeWidth={1.6} />
+          ))}
+        </>
+      );
+    }
+    case 'kakuro': {
+      // 解説の例と同じ 3×3 の盤面：黒マスの斜線の右上が横の和、左下が縦の和
+      const cell = 18;
+      const x0 = 33;
+      const y0 = 9;
+      const clues: Record<string, [number, number]> = { '0,0': [0, 0], '0,1': [4, 0], '0,2': [3, 0], '1,0': [0, 3], '2,0': [0, 4] };
+      const digits: Record<string, number> = { '1,1': 1, '1,2': 2, '2,1': 3, '2,2': 1 };
+      return (
+        <>
+          {[0, 1, 2].flatMap((r) =>
+            [0, 1, 2].map((q) => {
+              const key = `${r},${q}`;
+              const x = x0 + q * cell;
+              const y = y0 + r * cell;
+              const clue = clues[key];
+              if (clue) {
+                return (
+                  <g key={key}>
+                    <rect x={x} y={y} width={cell} height={cell} fill={INK} stroke={INK} strokeWidth={0.8} />
+                    <line x1={x} y1={y} x2={x + cell} y2={y + cell} stroke={SURFACE} strokeWidth={0.9} />
+                    {clue[0] > 0 && (
+                      <text x={x + 5} y={y + cell - 4} textAnchor="middle" dominantBaseline="central" fontSize={6.5} fontWeight={700} fill={SURFACE}>
+                        {clue[0]}
+                      </text>
+                    )}
+                    {clue[1] > 0 && (
+                      <text x={x + cell - 5} y={y + 5} textAnchor="middle" dominantBaseline="central" fontSize={6.5} fontWeight={700} fill={SURFACE}>
+                        {clue[1]}
+                      </text>
+                    )}
+                  </g>
+                );
+              }
+              return (
+                <g key={key}>
+                  <rect x={x} y={y} width={cell} height={cell} fill={SURFACE} stroke={INK} strokeWidth={0.8} />
+                  <text x={x + cell / 2} y={y + cell / 2 + 0.5} textAnchor="middle" dominantBaseline="central" fontSize={10} fontWeight={700} fill={SOL}>
+                    {digits[key]}
+                  </text>
+                </g>
+              );
+            }),
+          )}
+        </>
+      );
+    }
     case 'independent-set':
       // どの2つも隣り合わない頂点（0 と 2）を選ぶ
       return <GraphSketch edges={[...C5, [1, 3]]} filled={[0, 2]} />;
@@ -560,6 +628,67 @@ function Body({ problem, dict }: { problem: ProblemId; dict: Dictionary }) {
             xs.slice(s.from, s.to + 1).map((x, j) => (
               <circle key={`${i}-${j}`} cx={x} cy={y(s.row) + 9} r={4} fill={picked.includes(s.from + j) ? ACCENT : SURFACE} stroke={INK} strokeWidth={1.2} />
             )),
+          )}
+        </>
+      );
+    }
+    case 'degree-constrained-spanning-tree':
+      // 五角形と対角線のうち、どの頂点にも2本以下しか接しない木（太線）
+      return (
+        <GraphSketch
+          edges={[...C5, [0, 2], [0, 3]]}
+          strong={[
+            [1, 2],
+            [2, 0],
+            [0, 3],
+            [3, 4],
+          ]}
+          color={SOL}
+        />
+      );
+    case 'partition-into-triangles': {
+      // 塗った三角形2つと、それをつなぐ細い辺
+      const pts: Pt[] = [
+        [14, 58],
+        [44, 58],
+        [29, 16],
+        [76, 58],
+        [106, 58],
+        [91, 16],
+      ];
+      return (
+        <>
+          <path d={`M${pts[0]}L${pts[1]}L${pts[2]}Z`} fill="var(--sol-soft)" stroke={SOL} strokeWidth={2.4} strokeLinejoin="round" />
+          <path d={`M${pts[3]}L${pts[4]}L${pts[5]}Z`} fill="var(--sol-soft)" stroke={SOL} strokeWidth={2.4} strokeLinejoin="round" />
+          <Edge a={pts[1]} b={pts[3]} />
+          <Edge a={pts[2]} b={pts[5]} />
+          <Edge a={pts[1]} b={pts[5]} />
+          {pts.map((p, i) => (
+            <Node key={i} p={p} />
+          ))}
+        </>
+      );
+    }
+    case 'set-splitting': {
+      // 要素を2色（2つの組）に塗り分け、どの集合の枠にも両方の色が入る
+      const xs = [16, 34, 52, 70, 88, 106];
+      const sets = [
+        { from: 0, to: 1, row: 0 },
+        { from: 1, to: 3, row: 1 },
+        { from: 2, to: 3, row: 0 },
+        { from: 4, to: 5, row: 1 },
+      ];
+      const y = (row: number) => 14 + row * 28;
+      return (
+        <>
+          {sets.map((st, i) => (
+            <rect key={i} x={xs[st.from] - 9} y={y(st.row)} width={xs[st.to] - xs[st.from] + 18} height={18} rx={9} fill="none" stroke={EDGE} strokeWidth={1.3} />
+          ))}
+          {sets.map((st, i) =>
+            xs.slice(st.from, st.to + 1).map((x, j) => {
+              const a = (st.from + j) % 2 === 0;
+              return <circle key={`${i}-${j}`} cx={x} cy={y(st.row) + 9} r={4} fill={a ? SOL : ACCENT} stroke={a ? SOL : ACCENT} strokeWidth={1.2} />;
+            }),
           )}
         </>
       );

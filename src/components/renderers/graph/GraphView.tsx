@@ -66,6 +66,7 @@ export function overlayFor(problem: string, cert: unknown): GraphOverlay | undef
       return typeof cert === 'object' ? { kind: 'coloring', colors: cert as Record<string, number>, numbered: true } : undefined;
     case 'feedback-arc-set':
     case 'steiner-tree':
+    case 'degree-constrained-spanning-tree':
       return Array.isArray(cert) ? { kind: 'edge-set', ids: new Set(cert as string[]) } : undefined;
     case 'edge-3-coloring':
       return typeof cert === 'object' && !Array.isArray(cert) ? { kind: 'edge-coloring', colors: cert as Record<string, number> } : undefined;
@@ -90,6 +91,7 @@ export function overlayFor(problem: string, cert: unknown): GraphOverlay | undef
       return { kind: 'coloring', colors, numbered: true };
     }
     case 'tripartite-triangle-partition':
+    case 'partition-into-triangles':
       return Array.isArray(cert) ? { kind: 'triangles', triangles: cert as string[][] } : undefined;
     default:
       return undefined;

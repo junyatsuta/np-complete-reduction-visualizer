@@ -23,6 +23,9 @@ import { LightUpView } from './light-up/LightUpView';
 import { MinesweeperView } from './minesweeper/MinesweeperView';
 import type { MinesweeperInstance } from '@/core/problems/minesweeper';
 import { KurottoView } from './kurotto/KurottoView';
+import { KakuroView } from './kakuro/KakuroView';
+import type { KakuroInstance } from '@/core/problems/kakuro';
+import type { PlanarPositiveOneInThreeInstance } from '@/core/problems/planar-positive-1-in-3-sat';
 import type { KurottoInstance } from '@/core/problems/kurotto';
 import { JuosanView } from './juosan/JuosanView';
 import type { JuosanInstance } from '@/core/problems/juosan';
@@ -108,6 +111,12 @@ function measure(problem: ProblemId, instance: unknown): { elements: number; too
     const b = instance as NurikabeInstance | HeyawakeInstance | LightUpInstance | MinesweeperInstance | NumberlinkInstance | WataridoriInstance | KurottoInstance | JuosanInstance;
     return { elements: b.rows * b.cols, tooBig: b.rows * b.cols > RENDER_LIMITS.maxBoardCells };
   }
+  if (problem === 'kakuro') {
+    // 盤面のほとんどは黒マスなので、白マスの数で測る
+    const k = instance as KakuroInstance;
+    const white = k.cells.reduce((n, row) => n + row.filter((v) => v === -1).length, 0);
+    return { elements: white, tooBig: white > RENDER_LIMITS.maxKakuroWhite };
+  }
   if (shape === 'grid') {
     const n = (instance as GridLike).cells.length;
     return { elements: n * n, tooBig: n * n > RENDER_LIMITS.maxCells };
@@ -158,6 +167,8 @@ export function ProblemView(props: Props) {
       ? fmt(dict.lightUp.figure, { name: loc(def.name), size: String(stats[0]?.value ?? ''), clues: String(stats[2]?.value ?? '') })
       : problem === 'minesweeper'
       ? fmt(dict.minesweeper.figure, { name: loc(def.name), size: String(stats[0]?.value ?? ''), unknown: String(stats[1]?.value ?? '') })
+      : problem === 'kakuro'
+      ? fmt(dict.kakuro.figure, { name: loc(def.name), size: String(stats[0]?.value ?? ''), white: String(stats[1]?.value ?? '') })
       : problem === 'kurotto'
       ? fmt(dict.kurotto.figure, { name: loc(def.name), size: String(stats[0]?.value ?? ''), clues: String(stats[1]?.value ?? '') })
       : problem === 'juosan'
@@ -189,6 +200,8 @@ export function ProblemView(props: Props) {
   switch (def.shape) {
     case 'formula':
       if (problem === 'planar-3sat') return <PlanarFormulaView {...props} instance={instance as Planar3SatInstance} title={title} />;
+      if (problem === 'planar-positive-1-in-3-sat')
+        return <PlanarFormulaView {...props} instance={instance as PlanarPositiveOneInThreeInstance} title={title} exactlyOne />;
       return <FormulaView {...props} instance={instance as Cnf & { k?: number }} title={title} />;
     case 'graph':
     case 'digraph':
@@ -205,6 +218,7 @@ export function ProblemView(props: Props) {
       if (problem === 'heyawake') return <HeyawakeView {...props} instance={instance as HeyawakeInstance} title={title} />;
       if (problem === 'light-up') return <LightUpView {...props} instance={instance as LightUpInstance} title={title} />;
       if (problem === 'minesweeper') return <MinesweeperView {...props} instance={instance as MinesweeperInstance} title={title} />;
+      if (problem === 'kakuro') return <KakuroView {...props} instance={instance as KakuroInstance} title={title} />;
       if (problem === 'kurotto') return <KurottoView {...props} instance={instance as KurottoInstance} title={title} />;
       if (problem === 'juosan') return <JuosanView {...props} instance={instance as JuosanInstance} title={title} />;
       if (problem === 'wataridori') return <WataridoriView {...props} instance={instance as WataridoriInstance} title={title} />;

@@ -116,4 +116,27 @@ export const SET_EXPLAINERS: Partial<Record<ProblemId, Explainer>> = {
       },
     ],
   },
+
+  'set-splitting': {
+    instance: {
+      universe: ['u1', 'u2', 'u3', 'u4', 'u5', 'u6'],
+      sets: fam({ S1: ['u1', 'u2', 'u3'], S2: ['u3', 'u4'], S3: ['u4', 'u5', 'u6'], S4: ['u1', 'u5'], S5: ['u2', 'u6'] }),
+    },
+    frames: [
+      {
+        text: L(
+          '要素 u1〜u6 を組 A と組 B に分けて、どの集合にも A の要素と B の要素の両方が入るようにできるかを問います。',
+          'Can you split the elements u1–u6 into groups A and B so that every set contains elements of both A and B?',
+        ),
+      },
+      {
+        text: L(
+          'A = {u1, u3, u6}、B = {u2, u4, u5} と分ければ、S1〜S5 のどれにも A と B の要素が両方入ります。',
+          'With A = {u1, u3, u6} and B = {u2, u4, u5}, each of S1–S5 contains elements of both groups.',
+        ),
+        cert: ['u1', 'u3', 'u6'],
+        verdict: 'yes',
+      },
+    ],
+  },
 };
